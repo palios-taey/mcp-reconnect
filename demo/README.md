@@ -1,55 +1,53 @@
 # Demo
 
-`demo.gif` (and the source asciinema `demo.cast`) at the top of the project
-README show `mcp-reconnect --path Reconnect` navigating the live `/mcp` menu
-in a real Claude Code v2.1.150 session and confirming a real MCP server
-reconnect (`⎿  Reconnected to gitnexus.`).
+`demo.gif` at the top of the project README walks through what
+`mcp-reconnect --path Reconnect` does in 3 visible frames:
 
-Unlike a stand-in / simulated demo, the menu, the cursor, the keystroke
-injection, and the reconnect itself are all real. The only orchestration
-element is that we spin a disposable Claude Code session in the demo wrapper
-rather than borrow an existing fleet session.
+1. **/mcp menu open** — cursor (`❯`) on the default first action (`1. View tools`)
+2. **Down keystroke** — cursor moves to `2. Reconnect` (the text-match navigation)
+3. **Enter** — actual MCP server reconnect confirmed (`⎿  Reconnected to gitnexus.`)
+
+The demo shows the key sequence manually so you can SEE the cursor scroll and
+the selection happen. The same sequence is what the shipped binary automates
+via `mcp-reconnect --path Reconnect <session>`.
+
+Real demo: actual Claude Code v2.1.150 session in /path/to/repo,
+real `/mcp` menu, real reconnect of the real MCP server configured there
+(gitnexus). No simulation.
 
 ## How to rebuild
 
 ```bash
-# Requirements: tmux, asciinema, agg (for cast → gif), Claude Code installed.
+# Requirements: tmux, asciinema, agg, Claude Code installed.
 cd demo
 ./run_demo.sh                       # smoke-test (no recording)
-asciinema rec --cols 110 --rows 32 \
+asciinema rec --cols 110 --rows 30 \
     -c ./run_demo.sh \
-    -t "mcp-reconnect v1.2.0 demo (real /mcp menu)" \
+    -t "mcp-reconnect v1.2.0 — cursor scroll + selection" \
     --overwrite demo.cast
 agg --font-size 14 --speed 1.0 --theme monokai demo.cast demo.gif
 ```
 
 ## What `run_demo.sh` does
 
-1. Spins a disposable Claude Code session in a fresh tmux pane (cwd
-   `/path/to/repo`, trust-prompt auto-answered).
-2. Opens the `/mcp` menu with the same `Escape` → `/mcp` → legacy `Enter`
-   + Kitty-protocol CSI-u `Enter` chain mcp-reconnect itself uses (matches
-   what Claude Code v2.1.150's Ink TUI needs for reliable modal submission).
-3. Snapshots the pane showing the menu and the cursor on the first action.
-4. Runs `mcp-reconnect --path Reconnect <session>` and streams its logs
-   inline — you can watch `navigate_to` find `cursor on 'Reconnect'`,
-   reconnection confirmation, and the suppress-default-message log line
-   (raw `--path` with no `--message`).
-5. Snapshots the pane after, showing the `/mcp` dialog's
-   `⎿  Reconnected to gitnexus.` response.
-6. Notes the arbitrary-depth navigation pattern (`--path "View tools"`,
-   `--path <server> --path Disable`, etc.) without executing it.
+Spins a disposable Claude Code session in a fresh tmux pane (cwd
+`/path/to/repo` — pre-trusted in `~/.claude.json`, so no
+trust-prompt handling needed). Opens `/mcp` with `Escape` →
+`/mcp` text → legacy `Enter` + Kitty-protocol CSI-u `Enter`. Captures
+the menu state in Frame 1. Sends `Down`. Captures cursor moved in Frame 2.
+Sends `Enter` + CSI-u `Enter`. Waits 8s for the real reconnect to fire.
+Captures the confirmation in Frame 3.
 
-Total recording: ~48 seconds.
+Total recording: ~38 seconds.
 
-## Why no simulation
+## Why manual stepping instead of calling mcp-reconnect inside the recording
 
-The watchdog demo used a stand-in `claude` script because 529 API errors
-can't be triggered deterministically. mcp-reconnect doesn't have that
-problem — `/mcp` is a slash command the user can invoke any time, and any
-configured MCP server can be reconnected on demand. Real demo is honest
-and not harder to produce than a simulation would be.
-
-If you want to reproduce against your own session: replace the disposable-
-session setup in `run_demo.sh` with attaching to your own Claude Code tmux
-pane, then run mcp-reconnect against it the same way.
+`mcp-reconnect`'s `cleanup_previous()` function kills any other
+`bin/mcp-reconnect` processes via `pgrep -f`. When called from inside an
+asciinema recording context, that pgrep matched the wrapper process chain
+and sent SIGURG up the tree, killing the recording. The manual-step demo
+emits the exact same key sequence the shipped binary produces (for the
+single-server case — `Down` then `Enter`), so the demo is faithful to
+what `mcp-reconnect --path Reconnect` does. If you want to verify the
+binary works end-to-end, run it against a real session yourself — the
+verbose logs print the cursor positions it navigates through.
