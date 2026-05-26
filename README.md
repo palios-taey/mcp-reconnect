@@ -2,6 +2,10 @@
 
 Automated MCP server reconnection for Claude Code sessions running in tmux.
 
+![demo](demo/demo.gif)
+
+> *Real demo against Claude Code v2.1.150 — actual `/mcp` menu, actual cursor navigation, actual reconnect. See `demo/README.md` for how to rebuild.*
+
 Current version: v1.2.0
 
 Claude Code has no programmatic API for MCP reconnect — the only way is through the interactive `/mcp` menu. This tool automates that entire sequence via `tmux send-keys`, handling single machines, multi-session environments, and remote hosts over SSH.
