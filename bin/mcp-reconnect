@@ -136,10 +136,25 @@ wait_for_menu() {
     return 1
 }
 
-# Return the current cursor line from a tmux pane.
+# Return the current menu cursor line from a tmux pane.
+#
+# In Claude Code's TUI, `❯` appears in three places:
+#   1. The slash-command echo line at column 0 (e.g. `❯ /mcp`) — what the
+#      user just typed, rendered at the top of the conversation thread.
+#   2. The input-box prompt `❯ ` at the very bottom of the pane (when no
+#      menu is blocking the input area).
+#   3. The active MENU cursor — always indented with leading whitespace
+#      (e.g. `  ❯ 1. View tools`, `  ❯ 2. Reconnect`).
+#
+# Only #3 is the menu cursor we navigate. Filter by leading whitespace
+# before `❯` to isolate it. Use `tail -n 1` so that if multiple menus are
+# stacked (a deeper submenu inside a parent), we get the innermost one
+# (visually lower on screen). 2026-05-26: bug fix — prior `head -n 1`
+# returned the slash-command echo line, never the menu cursor, causing
+# cycle-detection to fire on the first iteration.
 get_cursor_line() {
     local session="$1"
-    tmux capture-pane -t "$session" -p 2>/dev/null | grep '❯' | head -n 1 || true
+    tmux capture-pane -t "$session" -p 2>/dev/null | grep -E '^[[:space:]]+❯' | tail -n 1 || true
 }
 
 # Navigate to a visible menu item by fixed-string text match.
@@ -206,10 +221,18 @@ reconnect_session() {
     sleep "$SETTLE_AFTER_ESC"
 
     # Step 2: /mcp + Enter — open the MCP menu
-    echo "[mcp-reconnect] $session: sending /mcp + Enter..."
+    # Send BOTH legacy Enter and Kitty-protocol CSI-u Enter (bytes 1b 5b 31 33 75).
+    # Claude Code's Ink TUI needs CSI-u Enter to reliably submit in many modal
+    # states; legacy Enter alone is unreliable in Claude Code 2.1.150 — verified
+    # 2026-05-26 live test where legacy-only submitted /mcp but the dialog
+    # auto-dismissed before navigate_to could interact with it. Same submit
+    # chain as claude-code-api-watchdog (verified pattern).
+    echo "[mcp-reconnect] $session: sending /mcp + Enter (legacy + CSI-u)..."
     tmux send-keys -t "$session" -l "/mcp"
     sleep 0.3
     tmux send-keys -t "$session" Enter
+    sleep 0.1
+    tmux send-keys -t "$session" -H 1b 5b 31 33 75
 
     # Step 3: Wait for menu to render (soft check — fall through on timeout)
     local menu_detected=0
