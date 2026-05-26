@@ -12,7 +12,11 @@ Claude Code has no programmatic API for MCP reconnect — the only way is throug
 
 ## The Problem
 
-When you deploy new MCP server code or restart server processes, every active Claude Code session loses its MCP connection. Each session must manually navigate `/mcp` → Reconnect to recover. With multiple sessions across multiple machines, this becomes a significant interruption.
+**Building MCP servers, you iterate.** Edit the server code, restart the process, switch to your Claude Code session, `/mcp` → arrow down → Enter to reconnect, type the prompt you were working on. Every cycle. This is exactly the loop mcp-reconnect was built for — let the agent reconnect itself so you stay in flow instead of context-switching to drive a menu.
+
+The same pain shows up at fleet scale: deploying new MCP server code or restarting server processes drops the connection on every active Claude Code session. With multiple sessions across multiple machines, manually walking `/mcp` → Reconnect on each one becomes the bottleneck.
+
+mcp-reconnect handles both cases: one session, your session, every session — local or over SSH.
 
 ## The Solution
 
@@ -163,6 +167,25 @@ Kitty keyboard protocol (`C-j`) was tested and found unnecessary. Plain `Enter` 
 For remote hosts, the same logic runs over SSH with the key sequence inlined as a heredoc.
 
 ## Integration examples
+
+### MCP server dev loop (the original use case)
+
+When you're building an MCP server, the inner loop is: edit server code → restart the server process → reconnect your Claude Code session to pick up the change → continue. `mcp-reconnect` removes the manual `/mcp` navigation step from that loop:
+
+```bash
+# In your shell, after restarting the MCP server process:
+mcp-reconnect <your-tmux-session-name>
+
+# Or have Claude do it for you mid-conversation, since it has shell access:
+# (just ask: "restart my MCP server and reconnect")
+# Claude runs:
+#   pkill -f 'my-mcp-server' && sleep 1 && my-mcp-server &
+#   nohup mcp-reconnect --delay 3 <my-session> &>/dev/null & disown
+```
+
+The `nohup ... & disown` form lets Claude's own session call mcp-reconnect against itself without race conditions — the call returns before Escape hits, then the delayed mcp-reconnect drives the menu in the now-idle pane.
+
+For testing a new MCP tool: same loop, just substitute your test invocation. Once the tool is wired and connected, mcp-reconnect makes "reconnect to pick up my code change" a one-line shell command instead of a context-switch + menu drive.
 
 ### Post-deploy hook
 
