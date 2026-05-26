@@ -1,6 +1,6 @@
 {
   "name": "mcp-reconnect",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Reconnect MCP servers in Claude Code tmux sessions via automated key injection. No API required — works by driving the /mcp interactive menu through tmux send-keys.",
   "author": {
     "name": "PALIOS-TAEY",

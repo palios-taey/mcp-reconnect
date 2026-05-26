@@ -2,6 +2,8 @@
 
 Automated MCP server reconnection for Claude Code sessions running in tmux.
 
+Current version: v1.2.0
+
 Claude Code has no programmatic API for MCP reconnect — the only way is through the interactive `/mcp` menu. This tool automates that entire sequence via `tmux send-keys`, handling single machines, multi-session environments, and remote hosts over SSH.
 
 ## The Problem
@@ -66,6 +68,11 @@ mcp-reconnect --remote myserver weaver
 
 # Preview what would happen (no keys sent)
 mcp-reconnect --dry-run
+
+# Select menu items by visible text
+mcp-reconnect --path Reconnect
+mcp-reconnect --path taeys-hands --path Reconnect
+mcp-reconnect --path taeys-hands --path "Show details"
 ```
 
 ### Calling from within Claude Code
@@ -87,9 +94,28 @@ The `--delay` flag waits N seconds before sending any keystrokes, giving the cal
 | `--settle-esc N` | `5` | Seconds to wait after Escape |
 | `--settle-mcp N` | `2` | Seconds to wait after `/mcp` submit |
 | `--settle-select N` | `5` | Seconds to wait after selecting Reconnect |
+| `--path LABEL` | — | Select a visible `/mcp` menu label; repeat for submenu paths |
+| `--server NAME` | — | Shorthand for `--path NAME --path Reconnect` |
 | `--message MSG` | *(built-in)* | Override the continuation prompt |
 | `--dry-run` | — | Show actions without sending keys |
 | `--help` | — | Show usage information |
+
+## Path navigation
+
+`--path` selects `/mcp` menu items by matching the visible cursor line, using a fixed-string, case-insensitive substring match. Repeat it to walk through nested menu levels:
+
+```bash
+# Reconnect in Claude Code's single-server menu
+mcp-reconnect --path Reconnect
+
+# Multi-server menu: choose a server, then reconnect it
+mcp-reconnect --path taeys-hands --path Reconnect
+
+# Choose a different action in the server submenu
+mcp-reconnect --path taeys-hands --path "Show details"
+```
+
+`--server NAME` remains supported as a backwards-compatible shorthand for `--path NAME --path Reconnect`. `--path` and `--server` are mutually exclusive. `--path` is currently local-only; `--path --remote HOST` exits with a clear error instead of sending keys.
 
 ## Requirements
 
