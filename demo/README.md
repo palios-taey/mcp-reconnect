@@ -11,15 +11,18 @@ The demo shows the key sequence manually so you can SEE the cursor scroll and
 the selection happen. The same sequence is what the shipped binary automates
 via `mcp-reconnect --path Reconnect <session>`.
 
-Real demo: actual Claude Code v2.1.150 session in /path/to/repo,
+Real demo: actual Claude Code v2.1.150 session in a project directory,
 real `/mcp` menu, real reconnect of the real MCP server configured there
-(gitnexus). No simulation.
+(in the captured recording, gitnexus). No simulation.
 
 ## How to rebuild
 
 ```bash
 # Requirements: tmux, asciinema, agg, Claude Code installed.
 cd demo
+# Optional: point the demo session at a trusted project with an MCP server.
+# Defaults to the current directory if unset.
+# export DEMO_PROJECT_DIR=/path/to/your/project
 ./run_demo.sh                       # smoke-test (no recording)
 asciinema rec --cols 110 --rows 30 \
     -c ./run_demo.sh \
@@ -31,8 +34,9 @@ agg --font-size 14 --speed 1.0 --theme monokai demo.cast demo.gif
 ## What `run_demo.sh` does
 
 Spins a disposable Claude Code session in a fresh tmux pane (cwd
-`/path/to/repo` — pre-trusted in `~/.claude.json`, so no
-trust-prompt handling needed). Opens `/mcp` with `Escape` →
+`$DEMO_PROJECT_DIR`, defaulting to the current directory — point it at a
+project that is pre-trusted in `~/.claude.json` and has an MCP server in its
+`.mcp.json`, so no trust-prompt handling is needed). Opens `/mcp` with `Escape` →
 `/mcp` text → legacy `Enter` + Kitty-protocol CSI-u `Enter`. Captures
 the menu state in Frame 1. Sends `Down`. Captures cursor moved in Frame 2.
 Sends `Enter` + CSI-u `Enter`. Waits 8s for the real reconnect to fire.

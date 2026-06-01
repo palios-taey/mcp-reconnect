@@ -4,14 +4,19 @@ unset TMUX TMUX_PANE
 stty cols 110 rows 30 2>/dev/null || true
 SESS=ccmr-demo
 
+# Project directory the demo Claude Code session runs in. Point this at any
+# directory that has an MCP server configured in its .mcp.json (so the /mcp
+# menu has something to reconnect). Defaults to the current working directory.
+DEMO_PROJECT_DIR="${DEMO_PROJECT_DIR:-$PWD}"
+
 echo "mcp-reconnect v1.2.0 — cursor scroll + selection demo"
 sleep 1
 tmux kill-session -t $SESS 2>/dev/null || true
 sleep 0.3
 
 echo
-echo "\$ # spin Claude Code in tmux"
-tmux new-session -d -s $SESS -x 110 -y 30 -c /path/to/repo
+echo "\$ # spin Claude Code in tmux (cwd: $DEMO_PROJECT_DIR)"
+tmux new-session -d -s $SESS -x 110 -y 30 -c "$DEMO_PROJECT_DIR"
 tmux send-keys -t $SESS "claude --dangerously-skip-permissions" Enter
 sleep 15
 
