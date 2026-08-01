@@ -221,27 +221,6 @@ done
 
 When installed as a plugin, `mcp-reconnect` includes a notification hook that detects MCP disconnection events and prompts Claude to reconnect.
 
-## Testing
-
-The repo includes an integration test suite that runs against real tmux:
-
-```bash
-bash test/integration-test.sh
-```
-
-Tests cover:
-- Session detection (finds Claude sessions, ignores others)
-- Key sequence injection (verifies `/mcp` and continuation arrive in pane)
-- Key sequence order (`/mcp` before continuation message)
-- Parallel multi-session reconnect
-- Session targeting (only named session gets keys, bystanders untouched)
-- `--delay` flag timing
-- Clean exit when no sessions found
-
-The test suite uses `exec -a claude sleep 300` to create tmux panes where `pane_current_command` reports `"claude"` — the same detection mechanism the real script uses.
-
-A mock-based unit test suite is also available at `test/run-tests.sh` for environments without tmux.
-
 ## License
 
 [MIT](LICENSE)
